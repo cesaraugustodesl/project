@@ -1,0 +1,134 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --navy: #1a2332;
+  --navy-dark: #0d1117;
+  --navy-medium: #1e2837;
+  --navy-light: #2d3748;
+  --gray-50: #f7fafc;
+  --gray-100: #edf2f7;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e0;
+  --gray-600: #718096;
+  --gray-700: #4a5568;
+  --gray-800: #2d3748;
+  --gray-900: #1a202c;
+  --accent-blue: #3182ce;
+  --accent-blue-light: #4299e1;
+  --success: #38a169;
+  --warning: #d69e2e;
+  --danger: #e53e3e;
+  --bg-dark: #0f172a;
+  --bg-card: #1e293b;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+}
+
+@layer base {
+  body {
+    @apply text-gray-800 antialiased;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.8;
+    font-size: 20px;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold;
+    line-height: 1.3;
+  }
+
+  h1 {
+    @apply text-5xl md:text-6xl;
+  }
+
+  h2 {
+    @apply text-4xl md:text-5xl;
+  }
+
+  h3 {
+    @apply text-3xl md:text-4xl;
+  }
+
+  h4 {
+    @apply text-2xl md:text-3xl;
+  }
+
+  p {
+    @apply text-xl md:text-2xl;
+  }
+
+  a {
+    @apply transition-colors duration-200;
+  }
+
+  button {
+    font-size: 1.25rem;
+    min-height: 56px;
+  }
+
+  input, textarea, select {
+    font-size: 1.25rem;
+    min-height: 56px;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-[var(--navy)] text-white px-6 py-3 rounded-lg font-medium hover:bg-[var(--navy-dark)] transition-all duration-200 shadow-md hover:shadow-lg;
+  }
+
+  .btn-secondary {
+    @apply bg-white text-[var(--navy)] px-6 py-3 rounded-lg font-medium border-2 border-[var(--navy)] hover:bg-[var(--navy)] hover:text-white transition-all duration-200;
+  }
+
+  .btn-outline {
+    @apply bg-transparent text-[var(--navy)] px-6 py-3 rounded-lg font-medium border border-[var(--navy)] hover:bg-[var(--gray-50)] transition-all duration-200;
+  }
+
+  .card {
+    @apply bg-white rounded-xl shadow-md p-6 border border-gray-200 transition-all duration-200 hover:shadow-lg;
+  }
+
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .section-spacing {
+    @apply py-16 md:py-24;
+  }
+}
+
+.chat-message {
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 40px;
+  height: calc(100% - 40px);
+  width: 2px;
+  background: var(--gray-300);
+}
+
+.timeline-item:last-child::before {
+  display: none;
+}
