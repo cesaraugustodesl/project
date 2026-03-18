@@ -1,25 +1,34 @@
 'use client';
 
+import { AlertCircle, CheckCircle, Circle, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CheckCircle, Clock, Circle, AlertCircle } from 'lucide-react';
 
 const steps = [
-  { key: 'paid', label: 'Pagamento confirmado' },
-  { key: 'awaiting_transfer', label: 'Aguardando transferência' },
-  { key: 'transfer_marked', label: 'Transferência marcada' },
+  { key: 'payment', label: 'Pagamento confirmado' },
+  { key: 'awaiting_transfer', label: 'Aguardando transferencia' },
+  { key: 'transfer_marked', label: 'Transferencia marcada' },
   { key: 'confirmed', label: 'Ingresso confirmado' },
-  { key: 'completed', label: 'Concluído' },
+  { key: 'completed', label: 'Concluido' },
 ];
 
 function getStepIndex(status: string): number {
   switch (status) {
-    case 'awaiting_transfer': return 1;
-    case 'transfer_marked': return 2;
-    case 'dispute_opened': return 2;
-    case 'auto_confirmed': return 3;
-    case 'completed': return 4;
-    case 'cancelled': return -1;
-    default: return 0;
+    case 'pending_payment':
+      return 0;
+    case 'awaiting_transfer':
+      return 1;
+    case 'transfer_marked':
+      return 2;
+    case 'dispute_opened':
+      return 2;
+    case 'auto_confirmed':
+      return 3;
+    case 'completed':
+      return 4;
+    case 'cancelled':
+      return -1;
+    default:
+      return 0;
   }
 }
 
@@ -35,9 +44,9 @@ export function OrderTimeline({ status, className }: OrderTimelineProps) {
 
   return (
     <div className={cn('space-y-0', className)}>
-      {steps.map((step, i) => {
-        const isCompleted = currentIndex > i;
-        const isCurrent = currentIndex === i;
+      {steps.map((step, index) => {
+        const isCompleted = currentIndex > index;
+        const isCurrent = currentIndex === index;
 
         let Icon = Circle;
         let iconColor = 'text-muted-foreground/40';
@@ -56,20 +65,24 @@ export function OrderTimeline({ status, className }: OrderTimelineProps) {
         } else if (isCurrent) {
           Icon = isDispute ? AlertCircle : Clock;
           iconColor = isDispute ? 'text-destructive' : 'text-primary';
-          textColor = 'text-foreground font-medium';
+          textColor = 'font-medium text-foreground';
         }
 
         return (
           <div key={step.key} className="flex gap-3">
             <div className="flex flex-col items-center">
               <Icon className={cn('h-5 w-5 flex-shrink-0', iconColor)} />
-              {i < steps.length - 1 && (
-                <div className={cn('w-0.5 h-8 mt-1', isCompleted ? lineColor : 'bg-border')} />
-              )}
+              {index < steps.length - 1 ? (
+                <div className={cn('mt-1 h-8 w-0.5', isCompleted ? lineColor : 'bg-border')} />
+              ) : null}
             </div>
             <div className="pb-8 last:pb-0">
               <span className={cn('text-sm', textColor)}>
-                {isCurrent && isDispute ? 'Em disputa' : step.label}
+                {isCurrent && isDispute
+                  ? 'Em disputa'
+                  : isCurrent && status === 'pending_payment' && index === 0
+                    ? 'Pagamento em processamento'
+                    : step.label}
               </span>
             </div>
           </div>

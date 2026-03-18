@@ -27,6 +27,8 @@ import {
   Info,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { calculateOrderAmounts, PLATFORM_CONFIG } from '@/lib/config';
+import { getTodayDateInputValue, toEventDateTimeIso } from '@/lib/listing-dates';
 import { cn } from '@/lib/utils';
 
 const STEPS = [
@@ -35,6 +37,9 @@ const STEPS = [
   { id: 3, title: 'Print dos ingressos', desc: 'Tela dos ingressos' },
   { id: 4, title: 'Revisao', desc: 'Confirme os dados' },
 ];
+
+const DEFAULT_PLATFORM_ID = 'ingresse';
+const DEFAULT_PLATFORM_NAME = 'Ingresse';
 
 interface ProofState {
   file: File | null;
@@ -106,8 +111,8 @@ export default function CreateListingPage() {
   const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
-  const [platformId, setPlatformId] = useState('');
-  const [platformName, setPlatformName] = useState('Ingresse');
+  const [platformId, setPlatformId] = useState(DEFAULT_PLATFORM_ID);
+  const [platformName, setPlatformName] = useState(DEFAULT_PLATFORM_NAME);
   const [formData, setFormData] = useState({
     eventTitle: '',
     eventDate: '',
@@ -119,6 +124,13 @@ export default function CreateListingPage() {
   });
   const [proof1, setProof1] = useState<ProofState>(emptyProof());
   const [proof2, setProof2] = useState<ProofState>(emptyProof());
+  const parsedPrice = parseFloat(formData.price || '0');
+  const parsedQuantity = parseInt(formData.quantity || '0', 10);
+  const minEventDate = getTodayDateInputValue();
+  const { subtotal, serviceFee, totalAmount } = calculateOrderAmounts(
+    Number.isFinite(parsedPrice) ? parsedPrice : 0,
+    Number.isFinite(parsedQuantity) ? parsedQuantity : 0
+  );
 
   useEffect(() => {
     if (authLoading) return;
@@ -127,10 +139,28 @@ export default function CreateListingPage() {
   }, [user, authLoading]);
 
   const fetchPlatform = async () => {
-    const { data } = await supabase.from('platforms').select('*').eq('active', true);
-    if (data && data.length > 0) {
-      setPlatformId(data[0].id);
-      setPlatformName(data[0].name);
+    try {
+      const { data, error } = await supabase.from('platforms').select('*').eq('active', true).limit(1);
+
+      if (error) {
+        console.warn('Falha ao buscar plataformas; usando fallback Ingresse.', error.message);
+        setPlatformId(DEFAULT_PLATFORM_ID);
+        setPlatformName(DEFAULT_PLATFORM_NAME);
+        return;
+      }
+
+      if (data && data.length > 0) {
+        setPlatformId(data[0].id || DEFAULT_PLATFORM_ID);
+        setPlatformName(data[0].name || DEFAULT_PLATFORM_NAME);
+        return;
+      }
+
+      setPlatformId(DEFAULT_PLATFORM_ID);
+      setPlatformName(DEFAULT_PLATFORM_NAME);
+    } catch (error) {
+      console.warn('Falha ao carregar plataforma; usando fallback Ingresse.', error);
+      setPlatformId(DEFAULT_PLATFORM_ID);
+      setPlatformName(DEFAULT_PLATFORM_NAME);
     }
   };
 
@@ -170,7 +200,11 @@ export default function CreateListingPage() {
 
   const uploadProof = async (listingId: string, proofNum: 1 | 2) => {
     const proof = proofNum === 1 ? proof1 : proof2;
-    if (!proof.file) return;
+    const proofLabel = proofNum === 1 ? 'print da compra' : 'print dos ingressos';
+
+    if (!proof.file) {
+      throw new Error(`Envie o ${proofLabel} antes de finalizar.`);
+    }
 
     const ext = proof.file.name.split('.').pop();
     const path = `listing-proofs/${listingId}/${proofNum === 1 ? 'compra' : 'ingressos'}.${ext}`;
@@ -179,17 +213,30 @@ export default function CreateListingPage() {
       .from('proofs')
       .upload(path, proof.file, { upsert: true });
 
-    const fileUrl = uploadErr ? `manual-upload/${path}` : path;
+    if (uploadErr) {
+      throw new Error(`Nao foi possivel salvar o ${proofLabel}. Tente novamente.`);
+    }
+
     const proofType = proofNum === 1 ? 'PRINT_COMPRA' : 'PRINT_INGRESSOS';
 
-    await supabase.from('listing_proofs').insert({
+    const { error: insertError } = await supabase.from('listing_proofs').insert({
       listing_id: listingId,
       proof_type: proofType,
-      file_url: fileUrl,
+      file_url: path,
       extracted_json: proof.analysisResult?.extracted || {},
       validation_status: proof.analysisResult?.valid ? 'approved' : 'pending',
       notes: proof.analysisResult?.reason || null,
     });
+
+    if (insertError) {
+      console.warn('Nao foi possivel registrar os metadados do comprovante no banco.', {
+        listingId,
+        proofType,
+        message: insertError.message,
+      });
+    }
+
+    return path;
   };
 
   const canGoNext = useCallback(() => {
@@ -207,11 +254,24 @@ export default function CreateListingPage() {
   }, [step, formData, proof1, proof2]);
 
   const handleSubmit = async () => {
-    if (!user || !platformId) return;
+    if (!user) {
+      toast.error('Voce precisa estar logado para enviar um anuncio.');
+      return;
+    }
+
+    if (!platformId) {
+      toast.error('Nao foi possivel identificar a plataforma do ingresso.');
+      return;
+    }
+
     const price = parseFloat(formData.price);
     const quantity = parseInt(formData.quantity);
     if (isNaN(price) || price <= 0) { toast.error('Preco invalido.'); return; }
     if (isNaN(quantity) || quantity < 1) { toast.error('Quantidade invalida.'); return; }
+    if (formData.eventDate < minEventDate) {
+      toast.error('A data do evento nao pode estar no passado.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -221,10 +281,10 @@ export default function CreateListingPage() {
           seller_id: user.id,
           platform_id: platformId,
           event_title: formData.eventTitle,
-          event_date_time: new Date(formData.eventDate).toISOString(),
+          event_date_time: toEventDateTimeIso(formData.eventDate),
           setor: formData.setor,
           access_type: formData.accessType as 'PASSAPORTE' | 'DIA_UNICO',
-          ticket_type: formData.ticketType as 'INTEIRA' | 'MEIA',
+          ticket_type: formData.ticketType as 'INTEIRA' | 'MEIA' | 'SOCIAL',
           quantity_total: quantity,
           quantity_available: quantity,
           price_per_ticket: price,
@@ -235,7 +295,12 @@ export default function CreateListingPage() {
 
       if (error) throw error;
       if (!data) throw new Error('Falha ao criar anuncio');
-      await Promise.all([uploadProof(data.id, 1), uploadProof(data.id, 2)]);
+      try {
+        await Promise.all([uploadProof(data.id, 1), uploadProof(data.id, 2)]);
+      } catch (proofError) {
+        await supabase.from('listings').delete().eq('id', data.id).eq('seller_id', user.id);
+        throw proofError;
+      }
       toast.success('Anuncio enviado para revisao!');
       router.push('/seller/dashboard');
       router.refresh();
@@ -244,6 +309,25 @@ export default function CreateListingPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleNext = () => {
+    if (!canGoNext()) return;
+
+    if (step === 1) {
+      if (formData.eventDate < minEventDate) {
+        toast.error('A data do evento nao pode estar no passado.');
+        return;
+      }
+
+      const price = parseFloat(formData.price);
+      if (isNaN(price) || price <= 0) {
+        toast.error('Preco invalido.');
+        return;
+      }
+    }
+
+    setStep((current) => current + 1);
   };
 
   if (authLoading) {
@@ -308,7 +392,7 @@ export default function CreateListingPage() {
               <div>
                 <Label htmlFor="eventDate">Data do evento</Label>
                 <Input id="eventDate" type="date" value={formData.eventDate}
-                  onChange={(e) => handleChange('eventDate', e.target.value)} required className="mt-1.5" />
+                  onChange={(e) => handleChange('eventDate', e.target.value)} min={minEventDate} required className="mt-1.5" />
               </div>
               <div>
                 <Label htmlFor="setor">Setor</Label>
@@ -349,9 +433,6 @@ export default function CreateListingPage() {
                 <Label htmlFor="price">Preco por ingresso (R$)</Label>
                 <Input id="price" type="number" step="0.01" min={1} placeholder="0.00" value={formData.price}
                   onChange={(e) => handleChange('price', e.target.value)} required className="mt-1.5" />
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  Taxa de 5% incluida no valor final
-                </p>
               </div>
             </div>
             {formData.price && formData.quantity && (
@@ -359,20 +440,20 @@ export default function CreateListingPage() {
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal ({formData.quantity}x)</span>
                   <span className="font-medium">
-                    R$ {(parseFloat(formData.price || '0') * parseInt(formData.quantity || '0')).toFixed(2)}
+                    R$ {subtotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Taxa da plataforma (5%)</span>
+                  <span className="text-muted-foreground">{PLATFORM_CONFIG.SERVICE_FEE_LABEL}</span>
                   <span className="font-medium">
-                    R$ {(parseFloat(formData.price || '0') * parseInt(formData.quantity || '0') * 0.05).toFixed(2)}
+                    R$ {serviceFee.toFixed(2)}
                   </span>
                 </div>
                 <div className="pt-1.5 border-t border-primary/20">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground font-medium">Valor cobrado do comprador</span>
                     <span className="font-bold text-primary">
-                      R$ {(parseFloat(formData.price || '0') * parseInt(formData.quantity || '0') * 1.05).toFixed(2)}
+                      R$ {totalAmount.toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -482,7 +563,7 @@ export default function CreateListingPage() {
             </Button>
           )}
           {step < 4 ? (
-            <Button onClick={() => setStep((s) => s + 1)} disabled={!canGoNext()} className="flex-1 h-12" size="lg">
+            <Button onClick={handleNext} disabled={!canGoNext()} className="flex-1 h-12" size="lg">
               Proximo
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
@@ -515,6 +596,7 @@ function ProofUploadStep({
   eventContext?: { eventName: string; eventDate: string };
 }) {
   const result = proof.analysisResult;
+  const aiStatusLabel = result?.valid ? 'IA aprovou este print' : 'IA pediu revisao deste print';
 
   return (
     <div className="space-y-4">
@@ -572,7 +654,7 @@ function ProofUploadStep({
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className={cn('h-4 w-4', result.valid ? 'text-success' : 'text-warning')} />
             <span className={cn('text-sm font-semibold', result.valid ? 'text-success' : 'text-warning')}>
-              {result.valid ? 'Imagem valida' : 'Validacao com ressalvas'}
+              {aiStatusLabel}
             </span>
             <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">
               Confianca: {result.confidence === 'high' ? 'Alta' : result.confidence === 'medium' ? 'Media' : 'Baixa'}
@@ -603,7 +685,7 @@ function ProofUploadStep({
 
           {!result.valid && (
             <p className="mt-3 text-xs text-warning font-medium">
-              Voce pode continuar, mas a equipe ira revisar com mais atencao.
+              A IA encontrou inconsistencias. Voce pode continuar, mas a equipe vai revisar esse print manualmente.
             </p>
           )}
         </Card>

@@ -1,47 +1,37 @@
-// lib/whatsapp/templates.ts
-
 export const templates = {
-  // ===== VENDEDOR =====
-
   SELLER_LISTING_APPROVED: (data: {
     sellerName: string;
     eventTitle: string;
     quantity: number;
     price: number;
     listingUrl: string;
-  }) => `✅ *Anúncio Aprovado!*
+  }) => `*Anuncio aprovado!*
 
-Olá, ${data.sellerName}! 🎉
+Ola, ${data.sellerName}.
 
-Seu anúncio foi verificado e está publicado:
+Seu anuncio foi publicado:
+Evento: *${data.eventTitle}*
+Quantidade: ${data.quantity} ingresso(s)
+Preco: R$ ${data.price.toFixed(2)} cada
 
-🎫 *${data.eventTitle}*
-📦 Quantidade: ${data.quantity} ingresso(s)
-💰 Valor: R$ ${data.price.toFixed(2)} cada
+Ver anuncio: ${data.listingUrl}
 
-Seu anúncio já está visível para compradores.
-
-👉 Ver anúncio: ${data.listingUrl}
-
-_IngressoSeguro — Vendas com garantia_`,
+IngressoSeguro`,
 
   SELLER_LISTING_REJECTED: (data: {
     sellerName: string;
     eventTitle: string;
     reason: string;
-  }) => `❌ *Anúncio Não Aprovado*
+  }) => `*Anuncio nao aprovado*
 
-Olá, ${data.sellerName}.
+Ola, ${data.sellerName}.
 
-Seu anúncio para *${data.eventTitle}* não foi aprovado pelo seguinte motivo:
+Seu anuncio para *${data.eventTitle}* foi rejeitado.
+Motivo: ${data.reason}
 
-📋 ${data.reason}
+Acesse o app para corrigir e reenviar.
 
-Você pode criar um novo anúncio corrigindo os pontos indicados.
-
-Em caso de dúvidas, entre em contato com nosso suporte.
-
-_IngressoSeguro_`,
+IngressoSeguro`,
 
   SELLER_NEW_SALE: (data: {
     sellerName: string;
@@ -51,25 +41,20 @@ _IngressoSeguro_`,
     buyerEmail: string;
     transferDeadline: string;
     orderUrl: string;
-  }) => `🎉 *Venda Realizada!*
+  }) => `*Venda realizada!*
 
-Olá, ${data.sellerName}!
+Ola, ${data.sellerName}.
 
-Você realizou uma venda! O pagamento foi confirmado e está em escrow (seguro).
+Pagamento confirmado e protegido em escrow.
+Evento: *${data.eventTitle}*
+Quantidade: ${data.quantity} ingresso(s)
+Valor: R$ ${data.totalAmount.toFixed(2)}
+Email Ingresse do comprador: ${data.buyerEmail}
 
-🎫 *${data.eventTitle}*
-📦 Qtd: ${data.quantity} ingresso(s)
-💰 Valor: R$ ${data.totalAmount.toFixed(2)}
-📧 E-mail Ingresse do comprador: ${data.buyerEmail}
+Transfira ate: *${data.transferDeadline}*
+Pedido: ${data.orderUrl}
 
-⚠️ *IMPORTANTE:* Faça a transferência na Ingresse até:
-⏰ *${data.transferDeadline}*
-
-Após transferir, marque como transferido no app.
-
-👉 Ver pedido: ${data.orderUrl}
-
-_IngressoSeguro — Seu dinheiro está seguro_`,
+IngressoSeguro`,
 
   SELLER_TRANSFER_REMINDER: (data: {
     sellerName: string;
@@ -77,75 +62,61 @@ _IngressoSeguro — Seu dinheiro está seguro_`,
     buyerEmail: string;
     hoursLeft: number;
     orderUrl: string;
-  }) => `⚠️ *Lembrete: Transferência Pendente*
+  }) => `*Lembrete de transferencia*
 
-Olá, ${data.sellerName}!
+Ola, ${data.sellerName}.
 
-Você tem *${data.hoursLeft} hora(s)* para transferir o ingresso:
+Faltam ${data.hoursLeft}h para transferir:
+Evento: *${data.eventTitle}*
+Email do comprador: ${data.buyerEmail}
 
-🎫 *${data.eventTitle}*
-📧 E-mail do comprador: ${data.buyerEmail}
+Pedido: ${data.orderUrl}
 
-Se não transferir no prazo, o pedido será cancelado automaticamente e o comprador receberá reembolso.
-
-👉 Ver pedido: ${data.orderUrl}
-
-_IngressoSeguro_`,
+Se o prazo expirar, o pedido sera cancelado e o comprador sera reembolsado.`,
 
   SELLER_TRANSFER_EXPIRED: (data: {
     sellerName: string;
     eventTitle: string;
-  }) => `🚨 *Prazo de Transferência Expirado*
+  }) => `*Prazo expirado*
 
-Olá, ${data.sellerName}.
+Ola, ${data.sellerName}.
 
-O prazo para transferir o ingresso de *${data.eventTitle}* expirou.
+O prazo para transferir *${data.eventTitle}* expirou.
+O pedido foi cancelado e o comprador foi reembolsado.
 
-O pedido foi cancelado e o comprador receberá reembolso integral.
-
-Seu anúncio foi pausado. Entre em contato com o suporte se precisar de ajuda.
-
-_IngressoSeguro_`,
+IngressoSeguro`,
 
   SELLER_PAYMENT_RELEASED: (data: {
     sellerName: string;
     eventTitle: string;
     amount: number;
     pixKey: string;
-  }) => `💸 *Pagamento Liberado!*
+  }) => `*Pagamento liberado*
 
-Olá, ${data.sellerName}! 
+Ola, ${data.sellerName}.
 
-A transferência foi confirmada pelo comprador e seu pagamento foi liberado!
+Pedido concluido com sucesso.
+Evento: *${data.eventTitle}*
+Valor: R$ ${data.amount.toFixed(2)}
+PIX cadastrado: ${data.pixKey}
 
-🎫 *${data.eventTitle}*
-💰 Valor: R$ ${data.amount.toFixed(2)}
-🏦 PIX cadastrado: ${data.pixKey}
-
-O pagamento será enviado em até 1 dia útil.
-
-_IngressoSeguro — Obrigado pela venda!_`,
+O repasse sera enviado em ate 1 dia util.`,
 
   SELLER_DISPUTE_OPENED: (data: {
     sellerName: string;
     eventTitle: string;
     reason: string;
     orderUrl: string;
-  }) => `⚠️ *Disputa Aberta pelo Comprador*
+  }) => `*Disputa aberta*
 
-Olá, ${data.sellerName}.
+Ola, ${data.sellerName}.
 
-O comprador abriu uma disputa no pedido de *${data.eventTitle}*.
+O comprador abriu disputa em *${data.eventTitle}*.
+Motivo: ${data.reason}
 
-📋 Motivo: ${data.reason}
+Pedido: ${data.orderUrl}
 
-Nossa equipe irá analisar e entrar em contato. O pagamento está retido até resolução.
-
-👉 Ver pedido: ${data.orderUrl}
-
-_IngressoSeguro — Suporte_`,
-
-  // ===== COMPRADOR =====
+O pagamento permanece retido ate a resolucao.`,
 
   BUYER_PAYMENT_CONFIRMED: (data: {
     buyerName: string;
@@ -155,120 +126,95 @@ _IngressoSeguro — Suporte_`,
     totalAmount: number;
     transferDeadline: string;
     orderUrl: string;
-  }) => `✅ *Pagamento Confirmado!*
+  }) => `*Pagamento confirmado!*
 
-Olá, ${data.buyerName}! 🎉
+Ola, ${data.buyerName}.
 
-Seu pagamento foi confirmado com sucesso!
+Evento: *${data.eventTitle}*
+Data: ${data.eventDate}
+Quantidade: ${data.quantity} ingresso(s)
+Total: R$ ${data.totalAmount.toFixed(2)}
 
-🎫 *${data.eventTitle}*
-📅 Data do evento: ${data.eventDate}
-📦 Qtd: ${data.quantity} ingresso(s)
-💰 Total: R$ ${data.totalAmount.toFixed(2)}
+O vendedor tem ate *${data.transferDeadline}* para transferir.
+Pedido: ${data.orderUrl}
 
-⏳ O vendedor tem até *${data.transferDeadline}* para transferir seu ingresso na Ingresse.
-
-Você receberá outro aviso quando a transferência for feita.
-
-👉 Acompanhar pedido: ${data.orderUrl}
-
-_IngressoSeguro — Pagamento seguro em escrow_`,
+IngressoSeguro`,
 
   BUYER_TICKET_TRANSFERRED: (data: {
     buyerName: string;
     eventTitle: string;
-    ingresEmail: string;
+    ingresseEmail: string;
     confirmDeadline: string;
     orderUrl: string;
-  }) => `🎫 *Ingresso Transferido!*
+  }) => `*Ingresso transferido!*
 
-Olá, ${data.buyerName}!
+Ola, ${data.buyerName}.
 
-O vendedor transferiu seu ingresso na Ingresse! 
+O vendedor marcou a transferencia de *${data.eventTitle}*.
+Verifique sua conta Ingresse: ${data.ingresseEmail}
 
-🎫 *${data.eventTitle}*
-📧 Verifique sua conta Ingresse: ${data.ingresEmail}
+Confirme ate *${data.confirmDeadline}*.
+Pedido: ${data.orderUrl}
 
-✅ *Confirme o recebimento no app até ${data.confirmDeadline}*
-
-Se não confirmar, o pedido será concluído automaticamente após o prazo.
-
-Se não recebeu o ingresso, abra uma disputa antes do prazo.
-
-👉 Confirmar recebimento: ${data.orderUrl}
-
-_IngressoSeguro_`,
+Se nao recebeu, abra disputa antes do prazo.`,
 
   BUYER_TRANSFER_DELAYED: (data: {
     buyerName: string;
     eventTitle: string;
     hoursLeft: number;
     orderUrl: string;
-  }) => `⏰ *Aguardando Transferência*
+  }) => `*Aguardando transferencia*
 
-Olá, ${data.buyerName}.
+Ola, ${data.buyerName}.
 
-O vendedor ainda não transferiu seu ingresso de *${data.eventTitle}*.
+O vendedor ainda nao transferiu *${data.eventTitle}*.
+Restam ${data.hoursLeft}h para o prazo final.
 
-Ele tem *${data.hoursLeft} hora(s)* restantes para fazer a transferência.
+Pedido: ${data.orderUrl}
 
-Se o prazo expirar sem transferência, você receberá reembolso integral automaticamente.
-
-👉 Acompanhar pedido: ${data.orderUrl}
-
-_IngressoSeguro_`,
+Se o prazo expirar, o reembolso sera automatico.`,
 
   BUYER_ORDER_COMPLETED: (data: {
     buyerName: string;
     eventTitle: string;
     eventDate: string;
-  }) => `🎊 *Pedido Concluído com Sucesso!*
+  }) => `*Pedido concluido!*
 
-Olá, ${data.buyerName}!
+Ola, ${data.buyerName}.
 
-Seu pedido foi concluído! Aproveite o evento! 🎶
+Sua compra foi finalizada com sucesso.
+Evento: *${data.eventTitle}*
+Data: ${data.eventDate}
 
-🎫 *${data.eventTitle}*
-📅 ${data.eventDate}
-
-Obrigado por usar o IngressoSeguro!
-
-_IngressoSeguro — Até a próxima!_`,
+Aproveite o evento e obrigado por usar o IngressoSeguro.`,
 
   BUYER_REFUND_ISSUED: (data: {
     buyerName: string;
     eventTitle: string;
     amount: number;
     reason: string;
-  }) => `💰 *Reembolso Processado*
+  }) => `*Reembolso processado*
 
-Olá, ${data.buyerName}.
+Ola, ${data.buyerName}.
 
-Seu reembolso foi processado:
+Evento: *${data.eventTitle}*
+Valor: R$ ${data.amount.toFixed(2)}
+Motivo: ${data.reason}
 
-🎫 *${data.eventTitle}*
-💰 Valor: R$ ${data.amount.toFixed(2)}
-📋 Motivo: ${data.reason}
-
-O valor será estornado no seu método de pagamento original em até 5 dias úteis.
-
-_IngressoSeguro_`,
+O estorno sera feito no meio de pagamento original.`,
 
   BUYER_DISPUTE_RESOLVED_REFUND: (data: {
     buyerName: string;
     eventTitle: string;
     amount: number;
-  }) => `✅ *Disputa Resolvida — Reembolso Aprovado*
+  }) => `*Disputa resolvida a seu favor*
 
-Olá, ${data.buyerName}.
+Ola, ${data.buyerName}.
 
-A disputa do seu pedido de *${data.eventTitle}* foi resolvida a seu favor.
+A disputa de *${data.eventTitle}* foi resolvida com reembolso.
+Valor: R$ ${data.amount.toFixed(2)}
 
-💰 Reembolso de R$ ${data.amount.toFixed(2)} será processado em até 5 dias úteis.
-
-_IngressoSeguro_`,
-
-  // ===== ADMIN (notificações internas) =====
+IngressoSeguro`,
 
   ADMIN_NEW_LISTING_REVIEW: (data: {
     eventTitle: string;
@@ -276,13 +222,14 @@ _IngressoSeguro_`,
     quantity: number;
     price: number;
     adminUrl: string;
-  }) => `🔔 *Novo Anúncio para Revisar*
+  }) => `*Novo anuncio para revisar*
 
-📋 Evento: *${data.eventTitle}*
-👤 Vendedor: ${data.sellerName}
-📦 Qtd: ${data.quantity} | 💰 R$ ${data.price.toFixed(2)}
+Evento: *${data.eventTitle}*
+Vendedor: ${data.sellerName}
+Quantidade: ${data.quantity}
+Preco: R$ ${data.price.toFixed(2)}
 
-👉 Revisar: ${data.adminUrl}`,
+Painel: ${data.adminUrl}`,
 
   ADMIN_DISPUTE_OPENED: (data: {
     eventTitle: string;
@@ -290,13 +237,12 @@ _IngressoSeguro_`,
     sellerName: string;
     reason: string;
     adminUrl: string;
-  }) => `🚨 *Nova Disputa Aberta*
+  }) => `*Nova disputa aberta*
 
-🎫 ${data.eventTitle}
-👤 Comprador: ${data.buyerName}
-👤 Vendedor: ${data.sellerName}
-📋 Motivo: ${data.reason}
+Evento: *${data.eventTitle}*
+Comprador: ${data.buyerName}
+Vendedor: ${data.sellerName}
+Motivo: ${data.reason}
 
-👉 Resolver: ${data.adminUrl}`,
+Painel: ${data.adminUrl}`,
 };
-

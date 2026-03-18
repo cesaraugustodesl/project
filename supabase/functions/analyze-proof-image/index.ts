@@ -67,8 +67,10 @@ Deno.serve(async (req: Request) => {
       systemPrompt = `Voce e um validador de comprovantes de compra de ingressos da plataforma Ingresse.
          Analise a imagem que mostra os detalhes de um pedido/compra na Ingresse.${contextInfo}
 
-         IMPORTANTE: Se voce nao conseguir identificar claramente os dados ou nao encontrar match exato, ainda assim retorne valid: true com confidence: "low".
-         Isso permite que a equipe revise manualmente. A prioridade e nao bloquear o usuario.
+         IMPORTANTE:
+         - Se voce identificar claramente o evento correto e o status esperado, retorne valid: true.
+         - Se voce NAO conseguir identificar claramente os dados, se nao encontrar match exato, ou se o status esperado nao aparecer, retorne valid: false.
+         - Em caso de duvida, use confidence: "low" e explique o que faltou.
 
          Retorne um JSON com:
          {
@@ -94,8 +96,10 @@ Deno.serve(async (req: Request) => {
       systemPrompt = `Voce e um validador de prints de ingressos da plataforma Ingresse.
          Analise a imagem e verifique se e um print da tela de ingressos da Ingresse.${contextInfo}
 
-         IMPORTANTE: Se voce nao conseguir identificar claramente os dados ou nao encontrar match exato, ainda assim retorne valid: true com confidence: "low".
-         Isso permite que a equipe revise manualmente. A prioridade e nao bloquear o usuario.
+         IMPORTANTE:
+         - Se voce identificar claramente o evento correto e os dados principais do ingresso, retorne valid: true.
+         - Se voce NAO conseguir identificar claramente os dados, se nao encontrar o evento esperado, ou se a imagem nao parecer um print valido da Ingresse, retorne valid: false.
+         - Em caso de duvida, use confidence: "low" e explique o que faltou.
 
          Retorne um JSON com:
          {

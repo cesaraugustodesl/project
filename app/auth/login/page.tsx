@@ -28,7 +28,7 @@ export default function LoginPage() {
       if (error) throw error;
 
       toast.success('Bem-vindo(a) de volta!');
-      const redirectTo = searchParams.get('redirect') || '/profile';
+      const redirectTo = searchParams?.get('redirect') || '/profile';
       window.location.href = redirectTo;
     } catch (error: any) {
       console.error('Login error:', error);

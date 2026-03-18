@@ -34,18 +34,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const eventDate = order.listings?.event_date_time
-      ? new Date(order.listings.event_date_time).toLocaleDateString('pt-BR')
+    const listing = Array.isArray(order.listings) ? order.listings[0] : order.listings;
+    const seller = Array.isArray(order.seller) ? order.seller[0] : order.seller;
+    const buyer = Array.isArray(order.buyer) ? order.buyer[0] : order.buyer;
+
+    const eventDate = listing?.event_date_time
+      ? new Date(listing.event_date_time).toLocaleDateString('pt-BR')
       : '';
 
     await notifyWhatsApp(
       order.seller_id,
       'SELLER_PAYMENT_RELEASED',
       templates.SELLER_PAYMENT_RELEASED({
-        sellerName: order.seller?.full_name || 'Vendedor',
-        eventTitle: order.listings?.event_title || 'Evento',
+        sellerName: seller?.full_name || 'Vendedor',
+        eventTitle: listing?.event_title || 'Evento',
         amount: order.total_amount,
-        pixKey: order.seller?.pix_key || '-',
+        pixKey: seller?.pix_key || '-',
       })
     );
 
@@ -53,8 +57,8 @@ export async function POST(request: NextRequest) {
       order.buyer_id,
       'BUYER_ORDER_COMPLETED',
       templates.BUYER_ORDER_COMPLETED({
-        buyerName: order.buyer?.full_name || 'Cliente',
-        eventTitle: order.listings?.event_title || 'Evento',
+        buyerName: buyer?.full_name || 'Cliente',
+        eventTitle: listing?.event_title || 'Evento',
         eventDate,
       })
     );
@@ -67,4 +71,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

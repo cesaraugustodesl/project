@@ -35,6 +35,8 @@ export async function POST(request: NextRequest) {
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
+    const listing = Array.isArray(order.listings) ? order.listings[0] : order.listings;
+    const buyer = Array.isArray(order.buyer) ? order.buyer[0] : order.buyer;
 
     const confirmDeadline = order.buyer_dispute_deadline_at
       ? new Date(order.buyer_dispute_deadline_at).toLocaleString('pt-BR', {
@@ -46,9 +48,9 @@ export async function POST(request: NextRequest) {
       order.buyer_id,
       'BUYER_TICKET_TRANSFERRED',
       templates.BUYER_TICKET_TRANSFERRED({
-        buyerName: order.buyer?.full_name || 'Cliente',
-        eventTitle: order.listings?.event_title || 'Evento',
-        ingresEmail: order.buyer_ingresse_email,
+        buyerName: buyer?.full_name || 'Cliente',
+        eventTitle: listing?.event_title || 'Evento',
+        ingresseEmail: order.buyer_ingresse_email,
         confirmDeadline,
         orderUrl: `${appUrl}/buyer/orders/${order.id}`,
       })
@@ -62,4 +64,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

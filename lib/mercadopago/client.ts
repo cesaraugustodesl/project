@@ -1,5 +1,3 @@
-// Mercado Pago API Client
-
 import { MERCADOPAGO_CONFIG } from './config';
 
 export interface CreatePaymentParams {
@@ -13,6 +11,30 @@ export interface CreatePaymentParams {
   statement_descriptor?: string;
 }
 
+export interface CreatePreferenceParams {
+  items: Array<{
+    title: string;
+    quantity: number;
+    unit_price: number;
+    currency_id: string;
+  }>;
+  payer: {
+    email: string;
+  };
+  external_reference: string;
+  notification_url?: string;
+  back_urls?: {
+    success: string;
+    failure: string;
+    pending: string;
+  };
+  auto_return?: string;
+  statement_descriptor?: string;
+  expires?: boolean;
+  expiration_date_from?: string;
+  expiration_date_to?: string;
+}
+
 export interface Payment {
   id: number;
   status: string;
@@ -21,6 +43,12 @@ export interface Payment {
   transaction_amount: number;
   date_created: string;
   date_approved?: string;
+}
+
+export interface Preference {
+  id: string;
+  init_point: string;
+  sandbox_init_point: string;
 }
 
 export interface RefundResponse {
@@ -43,14 +71,8 @@ class MercadoPagoClient {
     }
   }
 
-  private async request<T>(
-    method: string,
-    endpoint: string,
-    data?: any
-  ): Promise<T> {
-    const url = `${this.baseUrl}${endpoint}`;
-
-    const response = await fetch(url, {
+  private async request<T>(method: string, endpoint: string, data?: unknown): Promise<T> {
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -61,11 +83,7 @@ class MercadoPagoClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(
-        `Mercado Pago API error: ${response.status} - ${
-          errorData.message || response.statusText
-        }`
-      );
+      throw new Error(`Mercado Pago API error: ${response.status} - ${errorData.message || response.statusText}`);
     }
 
     return response.json();
@@ -75,22 +93,20 @@ class MercadoPagoClient {
     return this.request<Payment>('POST', '/v1/payments', params);
   }
 
+  async createPreference(params: CreatePreferenceParams): Promise<Preference> {
+    return this.request<Preference>('POST', '/checkout/preferences', params);
+  }
+
   async getPayment(paymentId: string): Promise<Payment> {
     return this.request<Payment>('GET', `/v1/payments/${paymentId}`);
   }
 
   async refundPayment(paymentId: string): Promise<RefundResponse> {
-    return this.request<RefundResponse>(
-      'POST',
-      `/v1/payments/${paymentId}/refunds`
-    );
+    return this.request<RefundResponse>('POST', `/v1/payments/${paymentId}/refunds`);
   }
 
   async searchPayments(externalReference: string): Promise<{ results: Payment[] }> {
-    return this.request<{ results: Payment[] }>(
-      'GET',
-      `/v1/payments/search?external_reference=${externalReference}`
-    );
+    return this.request<{ results: Payment[] }>('GET', `/v1/payments/search?external_reference=${externalReference}`);
   }
 }
 

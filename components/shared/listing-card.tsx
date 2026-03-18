@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { Card } from '@/components/ui/card';
+import { Calendar, MapPin, Ticket } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Database } from '@/lib/supabase/types';
-import { MapPin, Calendar, Ticket } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import type { Database } from '@/lib/supabase/types';
 
 type Listing = Database['public']['Tables']['listings']['Row'];
 
@@ -11,19 +11,26 @@ interface ListingCardProps {
 }
 
 export function ListingCard({ listing }: ListingCardProps) {
+  const ticketTypeLabel =
+    listing.ticket_type === 'INTEIRA'
+      ? 'Inteira'
+      : listing.ticket_type === 'MEIA'
+        ? 'Meia'
+        : 'Social';
+
   return (
     <Link href={`/listing/${listing.id}`}>
-      <Card className="overflow-hidden hover:border-primary/40 transition-all duration-200 hover:shadow-md cursor-pointer group">
+      <Card className="group cursor-pointer overflow-hidden transition-all duration-200 hover:border-primary/40 hover:shadow-md">
         <div className="p-3">
-          <div className="flex items-start justify-between gap-2 mb-2">
-            <h3 className="font-semibold text-sm leading-tight line-clamp-2 group-hover:text-primary transition-colors flex-1">
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <h3 className="line-clamp-2 flex-1 text-sm font-semibold leading-tight transition-colors group-hover:text-primary">
               {listing.event_title}
             </h3>
             <Badge
               variant="outline"
-              className={`flex-shrink-0 text-[9px] px-1.5 py-0.5 uppercase tracking-wider ${
+              className={`flex-shrink-0 px-1.5 py-0.5 text-[9px] uppercase tracking-wider ${
                 listing.access_type === 'PASSAPORTE'
-                  ? 'border-primary/40 text-primary bg-primary/5'
+                  ? 'border-primary/40 bg-primary/5 text-primary'
                   : 'border-border text-muted-foreground'
               }`}
             >
@@ -31,7 +38,7 @@ export function ListingCard({ listing }: ListingCardProps) {
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2.5 text-[11px] text-muted-foreground mb-2.5">
+          <div className="mb-2.5 flex items-center gap-2.5 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               {new Date(listing.event_date_time).toLocaleDateString('pt-BR', {
@@ -41,18 +48,14 @@ export function ListingCard({ listing }: ListingCardProps) {
             </span>
             <span className="flex items-center gap-1">
               <MapPin className="h-3 w-3" />
-              {listing.city}
+              {listing.city || 'Cidade a confirmar'}
             </span>
           </div>
 
-          <div className="flex items-center justify-between pt-2.5 border-t border-border/50">
+          <div className="flex items-center justify-between border-t border-border/50 pt-2.5">
             <div>
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">
-                {listing.ticket_type === 'INTEIRA' ? 'Inteira' : 'Meia'}
-              </p>
-              <p className="text-lg font-bold text-primary mt-0.5">
-                R$ {listing.price_per_ticket.toFixed(2)}
-              </p>
+              <p className="text-[9px] uppercase tracking-wider text-muted-foreground">{ticketTypeLabel}</p>
+              <p className="mt-0.5 text-lg font-bold text-primary">R$ {Number(listing.price_per_ticket).toFixed(2)}</p>
             </div>
             <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <Ticket className="h-3 w-3" />

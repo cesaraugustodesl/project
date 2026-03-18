@@ -2,29 +2,28 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { AuthProvider } from '@/lib/auth/context';
-import { Toaster } from '@/components/ui/sonner';
+import { Footer } from '@/components/shared/footer';
 import { MobileNav } from '@/components/shared/mobile-nav';
+import { Toaster } from '@/components/ui/sonner';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
-  title: 'IngressoSeguro - Transferência Oficial Garantida',
-  description: 'Compre e venda ingressos com transferência oficial via Ingresse. Pagamento protegido com escrow.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://ingressoseguro.app'),
+  title: {
+    default: 'IngressoSeguro - Compre e venda ingressos com garantia',
+    template: '%s | IngressoSeguro',
+  },
+  description: 'Marketplace seguro para revenda de ingressos com transferencia oficial via Ingresse e pagamento protegido em escrow.',
   openGraph: {
-    images: [
-      {
-        url: 'https://bolt.new/static/og_default.png',
-      },
-    ],
+    type: 'website',
+    locale: 'pt_BR',
+    siteName: 'IngressoSeguro',
+    description: 'Marketplace seguro para revenda de ingressos com transferencia oficial via Ingresse e pagamento protegido em escrow.',
   },
   twitter: {
     card: 'summary_large_image',
-    images: [
-      {
-        url: 'https://bolt.new/static/og_default.png',
-      },
-    ],
   },
 };
 
@@ -38,7 +37,10 @@ export default function RootLayout({
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
         <AuthProvider>
           <div className="min-h-screen pb-16 lg:pb-0">
-            {children}
+            <div className="flex min-h-screen flex-col">
+              <div className="flex-1">{children}</div>
+              <Footer />
+            </div>
           </div>
           <MobileNav />
           <Toaster />

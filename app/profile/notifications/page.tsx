@@ -1,18 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Navbar } from '@/components/shared/navbar';
+import { ArrowLeft, Bell, MessageCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/context';
 import { supabase } from '@/lib/supabase/client';
-import { Card } from '@/components/ui/card';
+import { Navbar } from '@/components/shared/navbar';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Phone, Bell, ArrowLeft } from 'lucide-react';
-import { toast } from 'sonner';
 
 const formatPhone = (value: string) => {
   const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -23,28 +22,84 @@ const formatPhone = (value: string) => {
 };
 
 export default function NotificationSettingsPage() {
-  const router = useRouter();
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, refreshProfile } = useAuth();
   const [phone, setPhone] = useState('');
   const [enabled, setEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
   useEffect(() => {
-    if (profile) {
-      const phoneDigits = profile.phone || '';
-      setPhone(formatPhone(phoneDigits));
-      // @ts-expect-error profile may not yet include this field in the TS type
-      setEnabled(profile.whatsapp_notifications_enabled ?? true);
-    }
+    if (!profile) return;
+    setPhone(formatPhone(profile.phone || ''));
+    setEnabled(profile.whatsapp_notifications_enabled ?? true);
   }, [profile]);
+
+  const handleSave = async () => {
+    if (!user) return;
+
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length < 10) {
+      toast.error('Informe um numero de WhatsApp valido.');
+      return;
+    }
+
+    setSaving(true);
+
+    const { error } = await supabase
+      .from('users')
+      .update({
+        phone: phoneDigits,
+        whatsapp_notifications_enabled: enabled,
+      })
+      .eq('id', user.id);
+
+    if (error) {
+      toast.error('Erro ao salvar preferencias.');
+      setSaving(false);
+      return;
+    }
+
+    await refreshProfile();
+    toast.success('Preferencias salvas.');
+    setSaving(false);
+  };
+
+  const handleTest = async () => {
+    if (!user) return;
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session) {
+      toast.error('Sessao expirada. Faca login novamente.');
+      return;
+    }
+
+    setTesting(true);
+    const response = await fetch('/api/notify/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: user.id,
+        auth_token: session.access_token,
+      }),
+    });
+
+    if (!response.ok) {
+      toast.error('Nao foi possivel enviar o teste.');
+    } else {
+      toast.success('Mensagem de teste enviada para seu WhatsApp.');
+    }
+    setTesting(false);
+  };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="flex items-center justify-center h-64">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <div className="flex h-64 items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         </div>
       </div>
     );
@@ -54,22 +109,18 @@ export default function NotificationSettingsPage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-md mx-auto px-4 py-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+        <div className="mx-auto max-w-md px-4 py-16 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
             <Bell className="h-8 w-8 text-primary" />
           </div>
-          <h1 className="text-xl font-bold mb-2">Notificações</h1>
-          <p className="text-muted-foreground text-sm mb-6">
-            Entre na sua conta para gerenciar notificações
-          </p>
+          <h1 className="mb-2 text-xl font-bold">Notificacoes</h1>
+          <p className="mb-6 text-sm text-muted-foreground">Entre na sua conta para gerenciar seu WhatsApp.</p>
           <div className="flex flex-col gap-3">
             <Link href="/auth/login">
-              <Button className="w-full h-12" size="lg">
-                Entrar
-              </Button>
+              <Button className="h-12 w-full">Entrar</Button>
             </Link>
             <Link href="/auth/register">
-              <Button variant="outline" className="w-full h-12" size="lg">
+              <Button variant="outline" className="h-12 w-full">
                 Criar conta
               </Button>
             </Link>
@@ -79,151 +130,58 @@ export default function NotificationSettingsPage() {
     );
   }
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-
-    const phoneDigits = phone.replace(/\D/g, '');
-    if (phoneDigits.length < 10) {
-      toast.error('Informe um número de WhatsApp válido.');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const { error } = await supabase
-        .from('users')
-        .update({
-          phone: phoneDigits,
-          whatsapp_notifications_enabled: enabled,
-        })
-        .eq('id', user.id);
-
-      if (error) throw error;
-
-      toast.success('Preferências de notificações salvas.');
-      router.refresh();
-    } catch (error: any) {
-      console.error(error);
-      toast.error('Erro ao salvar preferências.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleTest = async () => {
-    if (!user) return;
-
-    const phoneDigits = phone.replace(/\D/g, '');
-    if (phoneDigits.length < 10) {
-      toast.error('Informe um número de WhatsApp válido.');
-      return;
-    }
-
-    setTesting(true);
-    try {
-      const { error } = await supabase.functions.invoke('send-whatsapp', {
-        body: {
-          user_id: user.id,
-          template_key: 'TEST_WHATSAPP',
-          payload: {
-            message:
-              '✅ Teste de notificações IngressoSeguro.\n\nSuas notificações por WhatsApp estão ativas.',
-          },
-          phone_override: phoneDigits,
-        },
-      });
-
-      if (error) {
-        console.error(error);
-        toast.error('Erro ao enviar mensagem de teste.');
-      } else {
-        toast.success('Mensagem de teste enviada para seu WhatsApp.');
-      }
-    } catch (error: any) {
-      console.error(error);
-      toast.error('Erro ao enviar mensagem de teste.');
-    } finally {
-      setTesting(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <div className="max-w-md mx-auto px-4 py-6 pb-24 space-y-4">
-        <button
-          type="button"
-          onClick={() => router.push('/profile')}
-          className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground mb-1"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-          Voltar para perfil
-        </button>
+      <div className="mx-auto max-w-2xl px-4 py-6 pb-24">
+        <Link href="/profile">
+          <Button variant="ghost" size="sm" className="mb-4 gap-1.5">
+            <ArrowLeft className="h-4 w-4" />
+            Voltar
+          </Button>
+        </Link>
 
-        <h1 className="text-xl font-bold flex items-center gap-2">
-          <Bell className="h-5 w-5 text-primary" />
-          Notificações por WhatsApp
+        <h1 className="mb-6 flex items-center gap-2 text-xl font-bold">
+          <MessageCircle className="h-5 w-5" />
+          Notificacoes WhatsApp
         </h1>
 
-        <Card className="p-5 space-y-4">
-          <form onSubmit={handleSave} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="phone">Número de WhatsApp</Label>
-              <div className="relative">
-                <Input
-                  id="phone"
-                  type="tel"
-                  inputMode="numeric"
-                  placeholder="(11) 99999-9999"
-                  value={phone}
-                  onChange={(e) => setPhone(formatPhone(e.target.value))}
-                  className="pl-9"
-                  required
-                />
-                <Phone className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Usamos este número apenas para notificações importantes sobre seus pedidos.
+        <Card className="space-y-5 p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-sm font-medium">Notificacoes ativas</Label>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Receber avisos sobre pagamentos, vendas, transferencias e disputas.
               </p>
             </div>
+            <Switch checked={enabled} onCheckedChange={setEnabled} />
+          </div>
 
-            <div className="flex items-center justify-between py-2">
-              <div>
-                <p className="text-sm font-medium">Receber notificações por WhatsApp</p>
-                <p className="text-xs text-muted-foreground">
-                  Atualizações de pagamento, transferências e disputas.
-                </p>
-              </div>
-              <Switch
-                checked={enabled}
-                onCheckedChange={setEnabled}
-                aria-label="Ativar notificações por WhatsApp"
-              />
-            </div>
+          <div>
+            <Label htmlFor="phone" className="text-xs">
+              Numero do WhatsApp
+            </Label>
+            <Input
+              id="phone"
+              type="tel"
+              placeholder="(11) 99999-9999"
+              value={phone}
+              onChange={(event) => setPhone(formatPhone(event.target.value))}
+              className="mt-1"
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">Informe DDD + numero. Exemplo: 11999999999.</p>
+          </div>
 
-            <Button
-              type="submit"
-              className="w-full h-11"
-              size="lg"
-              disabled={saving}
-            >
-              {saving ? 'Salvando...' : 'Salvar preferências'}
+          <div className="flex gap-3 pt-2">
+            <Button onClick={handleSave} disabled={saving} className="flex-1">
+              {saving ? 'Salvando...' : 'Salvar'}
             </Button>
-          </form>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full h-10 text-sm"
-            disabled={testing || !enabled}
-            onClick={handleTest}
-          >
-            {testing ? 'Enviando teste...' : 'Enviar mensagem de teste'}
-          </Button>
+            <Button variant="outline" onClick={handleTest} disabled={testing || !enabled}>
+              {testing ? 'Enviando...' : 'Testar'}
+            </Button>
+          </div>
         </Card>
       </div>
     </div>
   );
 }
-

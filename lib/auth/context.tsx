@@ -1,20 +1,11 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { User, Session } from '@supabase/supabase-js';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
+import type { Database } from '@/lib/supabase/types';
 
-interface UserProfile {
-  id: string;
-  role: 'buyer' | 'seller' | 'admin';
-  full_name: string;
-  cpf: string;
-  phone: string;
-  birth_date: string;
-  kyc_status: 'pending' | 'basic_ok' | 'blocked';
-  pix_key?: string;
-  created_at: string;
-}
+type UserProfile = Database['public']['Tables']['users']['Row'];
 
 interface AuthContextType {
   user: User | null;
@@ -35,19 +26,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = useCallback(async (userId: string) => {
     try {
-      const { data } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-      setProfile(data ?? null);
+      const { data } = await supabase.from('users').select('*').eq('id', userId).maybeSingle();
+      setProfile((data as UserProfile | null) ?? null);
     } catch {
       setProfile(null);
     }
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    const { data: { session: currentSession } } = await supabase.auth.getSession();
+    const {
+      data: { session: currentSession },
+    } = await supabase.auth.getSession();
+
     if (currentSession?.user) {
       await fetchProfile(currentSession.user.id);
     }
@@ -57,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       setSession(initialSession);
       setUser(initialSession?.user ?? null);
+
       if (initialSession?.user) {
         fetchProfile(initialSession.user.id).finally(() => setLoading(false));
       } else {
@@ -64,13 +55,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
+
       if (newSession?.user) {
-        (async () => {
-          await fetchProfile(newSession.user.id);
-        })();
+        void fetchProfile(newSession.user.id);
       } else {
         setProfile(null);
       }
@@ -96,8 +88,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
+
   return context;
 }

@@ -32,9 +32,10 @@ interface BuyOrder {
 }
 
 export default function AcceptBuyOrder() {
-  const params = useParams();
+  const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const buyOrderId = params?.id;
   const [buyOrder, setBuyOrder] = useState<BuyOrder | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [selectedListing, setSelectedListing] = useState<string>('');
@@ -48,14 +49,17 @@ export default function AcceptBuyOrder() {
       router.push('/auth/login');
       return;
     }
-    fetchData();
-  }, [user]);
+    if (!buyOrderId) return;
+    void fetchData();
+  }, [buyOrderId, router, user]);
 
   const fetchData = async () => {
+    if (!buyOrderId || !user) return;
+
     const orderResponse = await supabase
       .from('buy_orders')
       .select('*')
-      .eq('id', params.id)
+      .eq('id', buyOrderId)
       .eq('status', 'open')
       .maybeSingle();
 
@@ -173,7 +177,7 @@ export default function AcceptBuyOrder() {
 
   const matchingListings = listings.filter(l => {
     const nameMatch = l.event_title.toLowerCase().includes(buyOrder.event_name.toLowerCase());
-    const cityMatch = !buyOrder.city || l.city.toLowerCase().includes(buyOrder.city.toLowerCase());
+    const cityMatch = !buyOrder.city || (l.city || '').toLowerCase().includes(buyOrder.city.toLowerCase());
     return nameMatch && cityMatch;
   });
 

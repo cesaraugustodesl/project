@@ -23,6 +23,9 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.codex-dev.log
+.codex-logs/
+supabase/.temp/
 
 # local env files
 .env

@@ -18,6 +18,15 @@ export interface Database {
           phone: string
           birth_date: string
           kyc_status: 'pending' | 'basic_ok' | 'blocked'
+          pix_key: string | null
+          whatsapp_notifications_enabled: boolean
+          seller_score: number
+          buyer_score: number
+          seller_tier: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          buyer_tier: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          score_updated_at: string
+          risk_flag: boolean
+          risk_reason: string | null
           created_at: string
         }
         Insert: {
@@ -28,6 +37,15 @@ export interface Database {
           phone: string
           birth_date: string
           kyc_status?: 'pending' | 'basic_ok' | 'blocked'
+          pix_key?: string | null
+          whatsapp_notifications_enabled?: boolean
+          seller_score?: number
+          buyer_score?: number
+          seller_tier?: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          buyer_tier?: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          score_updated_at?: string
+          risk_flag?: boolean
+          risk_reason?: string | null
           created_at?: string
         }
         Update: {
@@ -38,6 +56,15 @@ export interface Database {
           phone?: string
           birth_date?: string
           kyc_status?: 'pending' | 'basic_ok' | 'blocked'
+          pix_key?: string | null
+          whatsapp_notifications_enabled?: boolean
+          seller_score?: number
+          buyer_score?: number
+          seller_tier?: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          buyer_tier?: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          score_updated_at?: string
+          risk_flag?: boolean
+          risk_reason?: string | null
           created_at?: string
         }
       }
@@ -98,9 +125,9 @@ export interface Database {
           event_id: string | null
           event_title: string
           event_date_time: string
-          city: string
+          city: string | null
           access_type: 'PASSAPORTE' | 'DIA_UNICO'
-          ticket_type: 'INTEIRA' | 'MEIA'
+          ticket_type: 'INTEIRA' | 'MEIA' | 'SOCIAL'
           quantity_total: number
           quantity_available: number
           price_per_ticket: number
@@ -116,9 +143,9 @@ export interface Database {
           event_id?: string | null
           event_title: string
           event_date_time: string
-          city: string
+          city?: string | null
           access_type: 'PASSAPORTE' | 'DIA_UNICO'
-          ticket_type: 'INTEIRA' | 'MEIA'
+          ticket_type: 'INTEIRA' | 'MEIA' | 'SOCIAL'
           quantity_total: number
           quantity_available: number
           price_per_ticket: number
@@ -134,9 +161,9 @@ export interface Database {
           event_id?: string | null
           event_title?: string
           event_date_time?: string
-          city?: string
+          city?: string | null
           access_type?: 'PASSAPORTE' | 'DIA_UNICO'
-          ticket_type?: 'INTEIRA' | 'MEIA'
+          ticket_type?: 'INTEIRA' | 'MEIA' | 'SOCIAL'
           quantity_total?: number
           quantity_available?: number
           price_per_ticket?: number
@@ -186,13 +213,21 @@ export interface Database {
           buyer_id: string
           platform_id: string
           quantity: number
+          price_per_ticket: number | null
+          subtotal_amount: number | null
+          service_fee_amount: number | null
+          seller_amount: number | null
           total_amount: number
           payment_status: 'pending' | 'paid' | 'failed' | 'refunded'
           escrow_status: 'holding' | 'released_to_seller' | 'cancelled' | 'in_dispute'
-          status: 'awaiting_transfer' | 'transfer_marked' | 'dispute_opened' | 'auto_confirmed' | 'completed' | 'cancelled'
+          status: 'pending_payment' | 'awaiting_transfer' | 'transfer_marked' | 'dispute_opened' | 'auto_confirmed' | 'completed' | 'cancelled'
+          payment_id: string | null
+          external_reference: string | null
+          seller_payout_status: string | null
           buyer_ingresse_email: string
           seller_transfer_deadline_at: string | null
           buyer_dispute_deadline_at: string | null
+          buyer_confirmed_at: string | null
           created_at: string
           updated_at: string
         }
@@ -203,13 +238,21 @@ export interface Database {
           buyer_id: string
           platform_id: string
           quantity: number
+          price_per_ticket?: number | null
+          subtotal_amount?: number | null
+          service_fee_amount?: number | null
+          seller_amount?: number | null
           total_amount: number
           payment_status?: 'pending' | 'paid' | 'failed' | 'refunded'
           escrow_status?: 'holding' | 'released_to_seller' | 'cancelled' | 'in_dispute'
-          status?: 'awaiting_transfer' | 'transfer_marked' | 'dispute_opened' | 'auto_confirmed' | 'completed' | 'cancelled'
+          status?: 'pending_payment' | 'awaiting_transfer' | 'transfer_marked' | 'dispute_opened' | 'auto_confirmed' | 'completed' | 'cancelled'
+          payment_id?: string | null
+          external_reference?: string | null
+          seller_payout_status?: string | null
           buyer_ingresse_email: string
           seller_transfer_deadline_at?: string | null
           buyer_dispute_deadline_at?: string | null
+          buyer_confirmed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -220,13 +263,21 @@ export interface Database {
           buyer_id?: string
           platform_id?: string
           quantity?: number
+          price_per_ticket?: number | null
+          subtotal_amount?: number | null
+          service_fee_amount?: number | null
+          seller_amount?: number | null
           total_amount?: number
           payment_status?: 'pending' | 'paid' | 'failed' | 'refunded'
           escrow_status?: 'holding' | 'released_to_seller' | 'cancelled' | 'in_dispute'
-          status?: 'awaiting_transfer' | 'transfer_marked' | 'dispute_opened' | 'auto_confirmed' | 'completed' | 'cancelled'
+          status?: 'pending_payment' | 'awaiting_transfer' | 'transfer_marked' | 'dispute_opened' | 'auto_confirmed' | 'completed' | 'cancelled'
+          payment_id?: string | null
+          external_reference?: string | null
+          seller_payout_status?: string | null
           buyer_ingresse_email?: string
           seller_transfer_deadline_at?: string | null
           buyer_dispute_deadline_at?: string | null
+          buyer_confirmed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -310,7 +361,8 @@ export interface Database {
           channel: string
           template_key: string
           payload_json: Json
-          status: 'queued' | 'sent' | 'failed'
+          status: 'queued' | 'sent' | 'failed' | 'skipped'
+          error_message: string | null
           created_at: string
         }
         Insert: {
@@ -321,7 +373,8 @@ export interface Database {
           channel?: string
           template_key: string
           payload_json?: Json
-          status?: 'queued' | 'sent' | 'failed'
+          status?: 'queued' | 'sent' | 'failed' | 'skipped'
+          error_message?: string | null
           created_at?: string
         }
         Update: {
@@ -332,8 +385,41 @@ export interface Database {
           channel?: string
           template_key?: string
           payload_json?: Json
-          status?: 'queued' | 'sent' | 'failed'
+          status?: 'queued' | 'sent' | 'failed' | 'skipped'
+          error_message?: string | null
           created_at?: string
+        }
+      }
+      user_score_history: {
+        Row: {
+          id: string
+          user_id: string
+          seller_score: number
+          buyer_score: number
+          seller_tier: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          buyer_tier: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          score_breakdown: Json
+          calculated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          seller_score: number
+          buyer_score: number
+          seller_tier: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          buyer_tier: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          score_breakdown?: Json
+          calculated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          seller_score?: number
+          buyer_score?: number
+          seller_tier?: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          buyer_tier?: 'new' | 'bronze' | 'silver' | 'gold' | 'platinum'
+          score_breakdown?: Json
+          calculated_at?: string
         }
       }
     }
@@ -341,7 +427,14 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      calculate_user_scores: {
+        Args: Record<PropertyKey, never>
+        Returns: void
+      }
+      expire_past_listings: {
+        Args: Record<PropertyKey, never>
+        Returns: void
+      }
     }
     Enums: {
       [_ in never]: never

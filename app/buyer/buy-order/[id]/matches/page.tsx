@@ -39,9 +39,10 @@ interface BuyOrder {
 }
 
 export default function BuyOrderMatches() {
-  const params = useParams();
+  const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const buyOrderId = params?.id;
   const [buyOrder, setBuyOrder] = useState<BuyOrder | null>(null);
   const [matches, setMatches] = useState<BuyOrderMatch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +53,8 @@ export default function BuyOrderMatches() {
       router.push('/auth/login');
       return;
     }
-    fetchData();
+    if (!buyOrderId) return;
+    void fetchData();
 
     const channel = supabase
       .channel('buy_order_matches_changes')
@@ -62,10 +64,10 @@ export default function BuyOrderMatches() {
           event: '*',
           schema: 'public',
           table: 'buy_order_matches',
-          filter: `buy_order_id=eq.${params.id}`,
+          filter: `buy_order_id=eq.${buyOrderId}`,
         },
         () => {
-          fetchData();
+          void fetchData();
         }
       )
       .subscribe();
@@ -73,14 +75,16 @@ export default function BuyOrderMatches() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, params.id]);
+  }, [buyOrderId, router, user]);
 
   const fetchData = async () => {
+    if (!buyOrderId || !user) return;
+
     const { data: orderData } = await supabase
       .from('buy_orders')
       .select('*')
-      .eq('id', params.id)
-      .eq('buyer_id', user!.id)
+      .eq('id', buyOrderId)
+      .eq('buyer_id', user.id)
       .maybeSingle();
 
     if (!orderData) {
@@ -94,7 +98,7 @@ export default function BuyOrderMatches() {
     const { data: matchesData } = await supabase
       .from('buy_order_matches')
       .select('*, listing:listings(*)')
-      .eq('buy_order_id', params.id)
+      .eq('buy_order_id', buyOrderId)
       .in('status', ['pending_payment', 'order_created'])
       .order('created_at', { ascending: false });
 

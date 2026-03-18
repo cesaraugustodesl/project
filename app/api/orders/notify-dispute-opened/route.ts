@@ -35,13 +35,16 @@ export async function POST(request: NextRequest) {
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
+    const listing = Array.isArray(order.listings) ? order.listings[0] : order.listings;
+    const seller = Array.isArray(order.seller) ? order.seller[0] : order.seller;
+    const buyer = Array.isArray(order.buyer) ? order.buyer[0] : order.buyer;
 
     await notifyWhatsApp(
       order.seller_id,
       'SELLER_DISPUTE_OPENED',
       templates.SELLER_DISPUTE_OPENED({
-        sellerName: order.seller?.full_name || 'Vendedor',
-        eventTitle: order.listings?.event_title || 'Evento',
+        sellerName: seller?.full_name || 'Vendedor',
+        eventTitle: listing?.event_title || 'Evento',
         reason,
         orderUrl: `${appUrl}/seller/orders/${order.id}`,
       })
@@ -59,9 +62,9 @@ export async function POST(request: NextRequest) {
         adminUser.id,
         'ADMIN_DISPUTE_OPENED',
         templates.ADMIN_DISPUTE_OPENED({
-          eventTitle: order.listings?.event_title || 'Evento',
-          buyerName: order.buyer?.full_name || 'Comprador',
-          sellerName: order.seller?.full_name || 'Vendedor',
+          eventTitle: listing?.event_title || 'Evento',
+          buyerName: buyer?.full_name || 'Comprador',
+          sellerName: seller?.full_name || 'Vendedor',
           reason,
           adminUrl: `${appUrl}/admin`,
         })
@@ -76,4 +79,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

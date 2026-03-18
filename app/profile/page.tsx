@@ -1,28 +1,76 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import {
+  Bell,
+  Calendar,
+  Check,
+  CreditCard as Edit2,
+  LogOut,
+  Package,
+  Phone,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+  Wallet,
+  X,
+  ChevronRight,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/context';
+import { supabase } from '@/lib/supabase/client';
+import { ApprovalPanel } from '@/components/admin/approval-panel';
 import { Navbar } from '@/components/shared/navbar';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { ScoreBadge } from '@/components/shared/score-badge';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User, Phone, Calendar, ShieldCheck, ShieldAlert, LogOut, ChevronRight, ShoppingBag, Package, Plus, Wallet, CreditCard as Edit2, Check, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { supabase } from '@/lib/supabase/client';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+function CircleScore({
+  value,
+  colorClass,
+}: {
+  value: number;
+  colorClass: string;
+}) {
+  const circumference = 175.9;
+  const dashArray = `${(value / 100) * circumference} ${circumference}`;
+
+  return (
+    <div className="relative mx-auto mb-2 h-16 w-16">
+      <svg className="-rotate-90 h-16 w-16" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" className="text-muted/30" strokeWidth="6" />
+        <circle
+          cx="32"
+          cy="32"
+          r="28"
+          fill="none"
+          stroke="currentColor"
+          className={colorClass}
+          strokeWidth="6"
+          strokeDasharray={dashArray}
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-lg font-bold">{value}</span>
+    </div>
+  );
+}
 
 export default function ProfilePage() {
-  const router = useRouter();
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, loading, refreshProfile, signOut } = useAuth();
   const [editingPix, setEditingPix] = useState(false);
   const [pixKey, setPixKey] = useState(profile?.pix_key || '');
   const [savingPix, setSavingPix] = useState(false);
 
   const handleSignOut = async () => {
-    toast.success('Você saiu da sua conta.');
+    toast.success('Voce saiu da sua conta.');
     await signOut();
   };
 
@@ -31,19 +79,15 @@ export default function ProfilePage() {
 
     setSavingPix(true);
     try {
-      const { error } = await supabase
-        .from('users')
-        .update({ pix_key: pixKey })
-        .eq('id', user.id);
-
+      const { error } = await supabase.from('users').update({ pix_key: pixKey }).eq('id', user.id);
       if (error) throw error;
 
-      toast.success('Chave PIX atualizada!');
+      await refreshProfile();
+      toast.success('Chave PIX atualizada.');
       setEditingPix(false);
-      router.refresh();
-    } catch (error: any) {
-      toast.error('Erro ao salvar chave PIX');
+    } catch (error) {
       console.error(error);
+      toast.error('Erro ao salvar chave PIX.');
     } finally {
       setSavingPix(false);
     }
@@ -58,8 +102,8 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="flex items-center justify-center h-64">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <div className="flex h-64 items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         </div>
       </div>
     );
@@ -69,20 +113,22 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-md mx-auto px-4 py-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+        <div className="mx-auto max-w-md px-4 py-16 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
             <User className="h-8 w-8 text-primary" />
           </div>
-          <h1 className="text-xl font-bold mb-2">Area do usuario</h1>
-          <p className="text-muted-foreground text-sm mb-6">
-            Entre na sua conta para acessar seu perfil
-          </p>
+          <h1 className="mb-2 text-xl font-bold">Area do usuario</h1>
+          <p className="mb-6 text-sm text-muted-foreground">Entre na sua conta para acessar seu perfil.</p>
           <div className="flex flex-col gap-3">
             <Link href="/auth/login">
-              <Button className="w-full h-12" size="lg">Entrar</Button>
+              <Button className="h-12 w-full" size="lg">
+                Entrar
+              </Button>
             </Link>
             <Link href="/auth/register">
-              <Button variant="outline" className="w-full h-12" size="lg">Criar conta</Button>
+              <Button variant="outline" className="h-12 w-full" size="lg">
+                Criar conta
+              </Button>
             </Link>
           </div>
         </div>
@@ -94,19 +140,17 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-md mx-auto px-4 py-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+        <div className="mx-auto max-w-md px-4 py-16 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
             <User className="h-8 w-8 text-primary" />
           </div>
-          <h1 className="text-xl font-bold mb-2">Perfil incompleto</h1>
-          <p className="text-muted-foreground text-sm mb-6">
-            Seu perfil ainda nao foi configurado. Por favor, crie uma nova conta para continuar.
+          <h1 className="mb-2 text-xl font-bold">Perfil incompleto</h1>
+          <p className="mb-6 text-sm text-muted-foreground">
+            Seu perfil ainda nao foi configurado. Crie uma nova conta para continuar.
           </p>
-          <div className="flex flex-col gap-3">
-            <Button className="w-full h-12" size="lg" onClick={handleSignOut}>
-              Sair e criar nova conta
-            </Button>
-          </div>
+          <Button className="h-12 w-full" size="lg" onClick={handleSignOut}>
+            Sair e criar nova conta
+          </Button>
         </div>
       </div>
     );
@@ -119,9 +163,7 @@ export default function ProfilePage() {
 
   const formatPhone = (phone: string) => {
     const digits = phone.replace(/\D/g, '');
-    if (digits.length === 11) {
-      return digits.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
-    }
+    if (digits.length === 11) return digits.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
     return digits.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
   };
 
@@ -130,25 +172,191 @@ export default function ProfilePage() {
     return `${day}/${month}/${year}`;
   };
 
-  const kycLabel = profile.kyc_status === 'basic_ok' ? 'Verificado' : profile.kyc_status === 'blocked' ? 'Bloqueado' : 'Pendente';
-  const kycColor = profile.kyc_status === 'basic_ok' ? 'text-success' : profile.kyc_status === 'blocked' ? 'text-destructive' : 'text-warning';
+  const kycLabel =
+    profile.kyc_status === 'basic_ok' ? 'Verificado' : profile.kyc_status === 'blocked' ? 'Bloqueado' : 'Pendente';
+  const kycColor =
+    profile.kyc_status === 'basic_ok'
+      ? 'text-success'
+      : profile.kyc_status === 'blocked'
+        ? 'text-destructive'
+        : 'text-warning';
+  const canSeeApprovalTab = profile.role === 'admin';
+
+  const accountSections = (
+    <>
+      <Card className="overflow-hidden">
+        <div className="border-b border-border px-5 py-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Dados pessoais</h3>
+        </div>
+        <div className="divide-y divide-border">
+          <div className="flex items-center justify-between px-5 py-4">
+            <div className="flex items-center gap-3">
+              <User className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">CPF</span>
+            </div>
+            <span className="text-sm font-medium">{formatCPF(profile.cpf)}</span>
+          </div>
+          <div className="flex items-center justify-between px-5 py-4">
+            <div className="flex items-center gap-3">
+              <Phone className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">Telefone</span>
+            </div>
+            <span className="text-sm font-medium">{formatPhone(profile.phone)}</span>
+          </div>
+          <div className="flex items-center justify-between px-5 py-4">
+            <div className="flex items-center gap-3">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">Nascimento</span>
+            </div>
+            <span className="text-sm font-medium">{formatDate(profile.birth_date)}</span>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="border-b border-border px-5 py-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sua reputacao</h3>
+        </div>
+        <div className="grid grid-cols-2 gap-4 p-5">
+          <div className="rounded-xl border border-border/60 bg-background p-4 text-center">
+            <p className="mb-2 text-[10px] uppercase tracking-wider text-muted-foreground">Como vendedor</p>
+            <CircleScore value={profile.seller_score ?? 50} colorClass="text-primary" />
+            <ScoreBadge tier={(profile.seller_tier || 'new') as any} score={profile.seller_score || 50} type="seller" />
+          </div>
+          <div className="rounded-xl border border-border/60 bg-background p-4 text-center">
+            <p className="mb-2 text-[10px] uppercase tracking-wider text-muted-foreground">Como comprador</p>
+            <CircleScore value={profile.buyer_score ?? 50} colorClass="text-success" />
+            <ScoreBadge tier={(profile.buyer_tier || 'new') as any} score={profile.buyer_score || 50} type="buyer" />
+          </div>
+        </div>
+        <div className="px-5 pb-4">
+          <p className="text-center text-[11px] text-muted-foreground">
+            Score atualizado periodicamente. Transfira no prazo, confirme rapidamente e evite disputas para melhorar sua reputacao.
+          </p>
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Dados de pagamento</h3>
+          {!editingPix ? (
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditingPix(true)}>
+              <Edit2 className="mr-1 h-3 w-3" />
+              Editar
+            </Button>
+          ) : null}
+        </div>
+        <div className="px-5 py-4">
+          {editingPix ? (
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="pix_key" className="text-xs">
+                  Chave PIX
+                </Label>
+                <Input
+                  id="pix_key"
+                  type="text"
+                  placeholder="CPF, e-mail, telefone ou chave aleatoria"
+                  value={pixKey}
+                  onChange={(event) => setPixKey(event.target.value)}
+                  className="mt-1"
+                />
+                <p className="mt-1 text-[10px] text-muted-foreground">Necessaria para receber pagamentos como vendedor.</p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={handleSavePix} disabled={savingPix} className="flex-1">
+                  <Check className="mr-1 h-3 w-3" />
+                  {savingPix ? 'Salvando...' : 'Salvar'}
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleCancelPix} disabled={savingPix}>
+                  <X className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Wallet className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">Chave PIX</span>
+              </div>
+              <span className="text-sm font-medium">
+                {profile.pix_key || <span className="italic text-muted-foreground">Nao cadastrada</span>}
+              </span>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="border-b border-border px-5 py-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Atividade</h3>
+        </div>
+        <div className="divide-y divide-border">
+          <Link href="/buyer/dashboard">
+            <div className="flex cursor-pointer items-center justify-between px-5 py-4 transition-colors hover:bg-accent/30">
+              <div className="flex items-center gap-3">
+                <ShoppingBag className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Minhas compras</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </Link>
+          <Link href="/seller/dashboard">
+            <div className="flex cursor-pointer items-center justify-between px-5 py-4 transition-colors hover:bg-accent/30">
+              <div className="flex items-center gap-3">
+                <Package className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Minhas vendas</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </Link>
+          <Link href="/seller/listings/create">
+            <div className="flex cursor-pointer items-center justify-between px-5 py-4 transition-colors hover:bg-accent/30">
+              <div className="flex items-center gap-3">
+                <Plus className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Vender ingresso</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </Link>
+          <Link href="/profile/notifications">
+            <div className="flex cursor-pointer items-center justify-between px-5 py-4 transition-colors hover:bg-accent/30">
+              <div className="flex items-center gap-3">
+                <Bell className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Notificacoes WhatsApp</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </Link>
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <button
+          onClick={handleSignOut}
+          className="flex w-full items-center gap-3 px-5 py-4 text-destructive transition-colors hover:bg-destructive/5"
+        >
+          <LogOut className="h-4 w-4" />
+          <span className="text-sm font-medium">Sair da conta</span>
+        </button>
+      </Card>
+    </>
+  );
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-md mx-auto px-4 py-6 pb-24 space-y-4">
+      <div className={`${canSeeApprovalTab ? 'max-w-2xl' : 'max-w-md'} mx-auto space-y-4 px-4 py-6 pb-24`}>
         <Card className="p-5">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <span className="text-xl font-bold text-primary">
-                {profile.full_name.charAt(0).toUpperCase()}
-              </span>
+            <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
+              <span className="text-xl font-bold text-primary">{profile.full_name.charAt(0).toUpperCase()}</span>
             </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-bold text-lg truncate">{profile.full_name}</h2>
-              <p className="text-sm text-muted-foreground truncate">{user.email}</p>
-              <div className={`flex items-center gap-1 mt-1 text-xs font-medium ${kycColor}`}>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-lg font-bold">{profile.full_name}</h2>
+              <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+              <div className={`mt-1 flex items-center gap-1 text-xs font-medium ${kycColor}`}>
                 {profile.kyc_status === 'basic_ok' ? (
                   <ShieldCheck className="h-3.5 w-3.5" />
                 ) : (
@@ -163,153 +371,40 @@ export default function ProfilePage() {
           </div>
         </Card>
 
-        <Card className="overflow-hidden">
-          <div className="px-5 py-3 border-b border-border">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Dados pessoais
-            </h3>
-          </div>
-          <div className="divide-y divide-border">
-            <div className="flex items-center justify-between px-5 py-4">
-              <div className="flex items-center gap-3">
-                <User className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">CPF</span>
-              </div>
-              <span className="text-sm font-medium">{formatCPF(profile.cpf)}</span>
-            </div>
-            <div className="flex items-center justify-between px-5 py-4">
-              <div className="flex items-center gap-3">
-                <Phone className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Telefone</span>
-              </div>
-              <span className="text-sm font-medium">{formatPhone(profile.phone)}</span>
-            </div>
-            <div className="flex items-center justify-between px-5 py-4">
-              <div className="flex items-center gap-3">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Nascimento</span>
-              </div>
-              <span className="text-sm font-medium">{formatDate(profile.birth_date)}</span>
-            </div>
-          </div>
-        </Card>
+        {canSeeApprovalTab ? (
+          <Tabs defaultValue="account" className="space-y-4">
+            <TabsList className="grid w-full max-w-md grid-cols-2">
+              <TabsTrigger value="account">Conta</TabsTrigger>
+              <TabsTrigger value="approvals" className="gap-1.5">
+                <ShieldCheck className="h-4 w-4" />
+                Aprovacoes
+              </TabsTrigger>
+            </TabsList>
 
-        <Card className="overflow-hidden">
-          <div className="px-5 py-3 border-b border-border flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Dados de pagamento
-            </h3>
-            {!editingPix && (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 text-xs"
-                onClick={() => setEditingPix(true)}
-              >
-                <Edit2 className="h-3 w-3 mr-1" />
-                Editar
-              </Button>
-            )}
-          </div>
-          <div className="px-5 py-4">
-            {editingPix ? (
-              <div className="space-y-3">
-                <div>
-                  <Label htmlFor="pix_key" className="text-xs">Chave PIX</Label>
-                  <Input
-                    id="pix_key"
-                    type="text"
-                    placeholder="CPF, e-mail, telefone ou chave aleatória"
-                    value={pixKey}
-                    onChange={(e) => setPixKey(e.target.value)}
-                    className="mt-1"
-                  />
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    Necessário para receber pagamentos como vendedor
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={handleSavePix}
-                    disabled={savingPix}
-                    className="flex-1"
-                  >
-                    <Check className="h-3 w-3 mr-1" />
-                    {savingPix ? 'Salvando...' : 'Salvar'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCancelPix}
-                    disabled={savingPix}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">Chave PIX</span>
-                </div>
-                <span className="text-sm font-medium">
-                  {profile.pix_key || (
-                    <span className="text-muted-foreground italic">Não cadastrada</span>
-                  )}
-                </span>
-              </div>
-            )}
-          </div>
-        </Card>
+            <TabsContent value="account" className="space-y-4">
+              {accountSections}
+            </TabsContent>
 
-        <Card className="overflow-hidden">
-          <div className="px-5 py-3 border-b border-border">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Atividade
-            </h3>
-          </div>
-          <div className="divide-y divide-border">
-            <Link href="/buyer/dashboard">
-              <div className="flex items-center justify-between px-5 py-4 hover:bg-accent/30 transition-colors cursor-pointer">
-                <div className="flex items-center gap-3">
-                  <ShoppingBag className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Minhas compras</span>
+            <TabsContent value="approvals" className="space-y-4">
+              <Card className="p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                    <ShieldCheck className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Fila de aprovacao</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Veja anuncios pendentes, disputas abertas e usuarios em risco sem sair do perfil.
+                    </p>
+                  </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </Link>
-            <Link href="/seller/dashboard">
-              <div className="flex items-center justify-between px-5 py-4 hover:bg-accent/30 transition-colors cursor-pointer">
-                <div className="flex items-center gap-3">
-                  <Package className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Minhas vendas</span>
-                </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </Link>
-            <Link href="/seller/listings/create">
-              <div className="flex items-center justify-between px-5 py-4 hover:bg-accent/30 transition-colors cursor-pointer">
-                <div className="flex items-center gap-3">
-                  <Plus className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Vender ingresso</span>
-                </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </Link>
-          </div>
-        </Card>
-
-        <Card className="overflow-hidden">
-          <button
-            onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-5 py-4 text-destructive hover:bg-destructive/5 transition-colors"
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="text-sm font-medium">Sair da conta</span>
-          </button>
-        </Card>
+              </Card>
+              <ApprovalPanel />
+            </TabsContent>
+          </Tabs>
+        ) : (
+          accountSections
+        )}
       </div>
     </div>
   );

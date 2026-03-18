@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
         channel: "whatsapp",
         template_key,
         payload_json: payload,
-        status: "skipped_not_configured",
+        status: "skipped",
       });
 
       return new Response(
@@ -118,4 +118,3 @@ Deno.serve(async (req: Request) => {
     );
   }
 });
-

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { AlertTriangle } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth/context';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -16,11 +18,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { AlertTriangle } from 'lucide-react';
-import { toast } from 'sonner';
 
 interface DisputeButtonProps {
   orderId: string;
@@ -37,15 +37,14 @@ export function DisputeButton({ orderId }: DisputeButtonProps) {
     if (!user || !reason) return;
 
     setLoading(true);
+
     try {
-      const { error: disputeError } = await supabase
-        .from('disputes')
-        .insert({
-          order_id: orderId,
-          opened_by: 'buyer',
-          reason: reason,
-          notes: notes || null,
-        });
+      const { error: disputeError } = await supabase.from('disputes').insert({
+        order_id: orderId,
+        opened_by: 'buyer',
+        reason,
+        notes: notes || null,
+      });
 
       if (disputeError) throw disputeError;
 
@@ -59,6 +58,23 @@ export function DisputeButton({ orderId }: DisputeButtonProps) {
 
       if (orderError) throw orderError;
 
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (session) {
+        fetch('/api/notify/dispute-opened', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            order_id: orderId,
+            reason,
+            notes,
+            auth_token: session.access_token,
+          }),
+        }).catch(() => {});
+      }
+
       toast.success('Disputa aberta. Nossa equipe vai analisar.');
       router.refresh();
     } catch (error: any) {
@@ -71,16 +87,16 @@ export function DisputeButton({ orderId }: DisputeButtonProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" className="w-full h-12 gap-2" size="lg" disabled={loading}>
+        <Button variant="destructive" className="h-12 w-full gap-2" size="lg" disabled={loading}>
           <AlertTriangle className="h-4 w-4" />
-          {loading ? 'Abrindo...' : 'Abrir Contestação'}
+          {loading ? 'Abrindo...' : 'Abrir Contestacao'}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Abrir contestação</AlertDialogTitle>
+          <AlertDialogTitle>Abrir contestacao</AlertDialogTitle>
           <AlertDialogDescription>
-            Informe o motivo da contestação. Nossa equipe analisará o caso e tomará as medidas necessárias.
+            Informe o motivo da contestacao. Nossa equipe analisara o caso e tomara as medidas necessarias.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -92,7 +108,7 @@ export function DisputeButton({ orderId }: DisputeButtonProps) {
                 <SelectValue placeholder="Selecione o motivo" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="NOT_RECEIVED">Não recebi o ingresso</SelectItem>
+                <SelectItem value="NOT_RECEIVED">Nao recebi o ingresso</SelectItem>
                 <SelectItem value="WRONG_TICKET">Ingresso errado</SelectItem>
                 <SelectItem value="OTHER">Outro</SelectItem>
               </SelectContent>
@@ -103,7 +119,7 @@ export function DisputeButton({ orderId }: DisputeButtonProps) {
             <Textarea
               placeholder="Descreva o que aconteceu..."
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(event) => setNotes(event.target.value)}
               className="mt-1.5"
               rows={3}
             />
@@ -113,7 +129,7 @@ export function DisputeButton({ orderId }: DisputeButtonProps) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={handleDispute} disabled={!reason}>
-            Confirmar contestação
+            Confirmar contestacao
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

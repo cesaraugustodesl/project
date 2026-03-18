@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth/context';
 export function MobileNav() {
   const pathname = usePathname();
   const { user, profile } = useAuth();
+  const currentPath = pathname ?? '';
 
   const baseNavItems = [
     { href: '/', label: 'Inicio', icon: Home },
@@ -26,8 +27,8 @@ export function MobileNav() {
       <div className="flex items-center justify-around h-16 max-w-md mx-auto">
         {navItems.map((item) => {
           const isActive = item.href === '/'
-            ? pathname === '/'
-            : pathname === item.href || pathname.startsWith(item.href + '/');
+            ? currentPath === '/'
+            : currentPath === item.href || currentPath.startsWith(item.href + '/');
           const Icon = item.icon;
 
           return (
